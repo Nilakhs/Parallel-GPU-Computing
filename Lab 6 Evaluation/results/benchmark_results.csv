@@ -1,0 +1,4 @@
+part,kernel,matrix_size,execution_time_ms,bandwidth_GBps,gflops,speedup,correctness
+Part A,Uncoalesced Transpose,4096,0.792,169.4,,1.00,PASS
+Part A,Coalesced Transpose,4096,0.410,327.4,,1.93,PASS
+Part B,Naive Matrix Multiplication,1024,1.360,,1579.6,-,PASS
