@@ -1,0 +1,105 @@
+{
+  "surveyMeta": {
+    "source": "literature_survey/Literature_Survey_Report.md, literature_survey/papers_master.csv",
+    "date": "2026-12-10",
+    "totalDownloaded": 1689,
+    "uniqueRecords": 1421,
+    "includedTotal": 20,
+    "breakdown": "14 core (P01–P14) + 5 foundational (F01–F05) + 1 survey (S01)",
+    "industryGapNote": "README.md section 8 item 7 explicitly notes: \"Survey gap: industry tools (Kueue, Volcano, Slurm) not covered.\" Only Kueue-style BestEffortFIFO was modeled in simulator E13/E14 and the fair lab rerun."
+  },
+  "industrySystems": [
+    {
+      "id": "kueue",
+      "name": "Kubernetes Kueue",
+      "status": "Simplified Queue-Order Model Only (Kueue-style BestEffortFIFO)",
+      "sources": "README.md:109-111, 325; simulator/REQUIREMENTS.md:164-179 (R30); simulator/RESULTS_v3.md:221-222",
+      "realSystem": "Cloud-native Kubernetes job queueing controller managing ClusterQueues, LocalQueues, resource quotas, cohort borrowing across teams, workload preemption, priorities, requeue back-off, and admission gating before kube-scheduler places pods.",
+      "projectModel": "We implement only Kueue's default BestEffortFIFO queueing discipline (R30): jobs wait in arrival order and any later job that fits available GPUs starts immediately without runtime predictions or reservations.",
+      "differences": [
+        "No quota-vs-placement admission split (kube-scheduler pod placement is not modeled separately).",
+        "No cohort borrowing or cross-team resource sharing.",
+        "No preemption, job priorities, or requeue back-off.",
+        "Blocked head jobs can experience unbounded starvation (measured up to 1.71 M s / 19.8 days on Helios)."
+      ]
+    },
+    {
+      "id": "slurm",
+      "name": "Slurm Workload Manager",
+      "status": "Referenced Baseline & Trace Context (Not Formally Surveyed)",
+      "sources": "README.md:119, 325; literature_survey/notes/P05_Mirage.md, P08_RLTune.md; simulator/REQUIREMENTS.md:59",
+      "realSystem": "Production HPC batch scheduler using multifactor priority queues, gang resource allocation, topology plugins, and backfill scheduling with user-supplied wall-time limits.",
+      "projectModel": "Helios production logs originally ran on Slurm with FIFO (README.md:119). Our simulator includes classic FIFO and EASY backfill (R9, R11) conceptually similar to Slurm's non-preemptive backfill, and E5 includes real_slurm_wait_h from the trace for reference.",
+      "differences": [
+        "Does not model Slurm multifactor priority weights, fairshare decay, QOS limits, or wall-time enforcement kills.",
+        "EASY backfill in our simulator uses predicted/estimated durations rather than user wall-time limits.",
+        "Listed in README.md §8.7 as an industry tool not formally covered in the literature survey."
+      ]
+    },
+    {
+      "id": "volcano",
+      "name": "Volcano (CNCF Batch Scheduler)",
+      "status": "Documented Survey Gap — Not Implemented or Benchmarked",
+      "sources": "README.md:325; literature_survey/screening_log.csv:1221 (excluded Zenodo record)",
+      "realSystem": "Kubernetes-native batch scheduler extending kube-scheduler with PodGroup gang scheduling (minAvailable), queues, DRF/proportion fairness plugins, and topology-aware binpacking/spread actions.",
+      "projectModel": "Project 23 enforces strict gang scheduling (R3: all GPUs free at once) and best-fit intra-server locality (R4/R5), which conceptually align with PodGroup all-or-nothing admission, but Volcano itself is not implemented or benchmarked.",
+      "differences": [
+        "Volcano is explicitly listed in README.md §8.7 as an uncovered industry tool.",
+        "Appears only in one excluded screening record (IC4) in literature_survey/screening_log.csv.",
+        "No PodGroup/CRD lifecycle, multi-queue hierarchical proportion sharing, or NUMA/network topology plugins."
+      ]
+    },
+    {
+      "id": "other-systems",
+      "name": "YARN-CS, Kubernetes Emulator, NVIDIA MPS & Ray (Survey Mentions)",
+      "status": "Contextual References in Surveyed Papers / Screening",
+      "sources": "Literature_Survey_Report.md:149, 174; notes/F02_Tiresias.md, P10_FGD.md, P11_MuxFlow.md; screening_log.csv:495",
+      "realSystem": "Production cluster managers and sharing layers studied across P01–P14 and F01–F05: YARN Capacity Scheduler (Tiresias baseline), Kubernetes scheduler emulator (FGD P10), NVIDIA MPS co-location (MuxFlow P11), and Ray (excluded screening record only).",
+      "projectModel": "Our simulator includes an interference slowdown model (slots_per_gpu > 1, R7) validated in single-GPU E2/E4, while Helios and dual-GPU lab runs use exclusive GPUs (slots_per_gpu = 1).",
+      "differences": [
+        "No online inference vs offline training MPS co-location (P11) or partial-GPU fraction allocation (P10).",
+        "No elastic GPU scaling / batch-size adaptation (P01 Pollux, P02 AFS, P03 ONES).",
+        "No heterogeneous GPU speed matrices (F05 Gavel, P07 OEF, P08 RLTune) or CPU/RAM bottleneck scheduling (P09 Synergy)."
+      ]
+    }
+  ],
+  "projectGaps": [
+    {
+      "id": "Gap 1",
+      "title": "Unified Evaluation Across Traces & Policies",
+      "detail": "Papers use incompatible traces and baselines; Project 23 evaluates 6 classic/prediction policies under consistent rules (though only Helios Venus and lab traces were run, not Philly or PAI)."
+    },
+    {
+      "id": "Gap 2",
+      "title": "Gang Scheduling + Fragmentation Measured Together",
+      "detail": "Models all-or-nothing gang jobs alongside FGD-style fragmentation (recorded in simulator/results_e5.csv as frag_gpu_h)."
+    },
+    {
+      "id": "Gap 3",
+      "title": "Small-Scale Real-Hardware Simulator Validation",
+      "detail": "Surveyed papers validated simulators on 24–1000+ GPU clusters; Project 23 validates gpusim against real PyTorch workloads on 1-GPU (RTX 5060 Ti, 13.5% error) and 2-GPU (RTX 4500 Ada, 6.4% error) lab hardware."
+    }
+  ],
+  "papers": [
+    { "id": "P01", "name": "Pollux", "year": 2021, "group": "G1 Policies", "venue": "USENIX OSDI", "authors": "A. Qiao et al.", "quality": "6/6", "finding": "Co-adaptive GPU count & batch size scaling; avg JCT 37–50% lower on Philly trace (160 jobs).", "gap": "Assumes homogeneous GPUs; requires training code integration (PolluxAgent)." },
+    { "id": "P02", "name": "AFS / CoDDL", "year": 2021, "group": "G1 Policies", "venue": "USENIX NSDI", "authors": "C. Hwang et al.", "quality": "5.5/6", "finding": "Elastic sharing balancing efficiency & short-job priority; up to 3.1× lower avg JCT vs Tiresias-L; simulator error 0.5%–5.2%.", "gap": "Assumes identical GPUs and future resembles past." },
+    { "id": "P03", "name": "ONES", "year": 2021, "group": "G1 Policies", "venue": "SC '21", "authors": "Z. Bian et al.", "quality": "5.5/6", "finding": "Online evolutionary batch size & GPU orchestration; avg JCT 45.6% lower than Tiresias on 64 GPUs.", "gap": "Custom non-public traces; evaluated up to 64 GPUs." },
+    { "id": "P04", "name": "MARL + GNN", "year": 2022, "group": "G1 Policies", "venue": "IEEE TNSM", "authors": "X. Zhao, C. Wu", "quality": "4.5/6", "finding": "Multi-agent RL + GNN placement with interference model (13.1% error); avg JCT ≥24.3% better.", "gap": "Down-scaled Google arrivals; parameter-server jobs only." },
+    { "id": "P05", "name": "Mirage", "year": 2023, "group": "G1 Policies", "venue": "SC '23", "authors": "Q. Ding et al.", "quality": "6/6", "finding": "RL submission provisioner for chained Slurm jobs on 3 TACC clusters; 17–100% lower interruption; Slurm sim <2.5% makespan diff.", "gap": "One model per cluster; targets job-chain interruption rather than general JCT." },
+    { "id": "P06", "name": "Shockwave", "year": 2023, "group": "G2 Fairness & Heterogeneity", "venue": "USENIX NSDI", "authors": "P. Zheng et al.", "quality": "6/6", "finding": "Dynamic market + Bayesian trajectory prediction; 1.3× makespan and 2× fairness improvement over Themis/Gavel.", "gap": "Linear-slowdown assumption across rounds." },
+    { "id": "P07", "name": "OEF", "year": 2024, "group": "G2 Fairness & Heterogeneity", "venue": "ACM Middleware", "authors": "Z. Mo et al.", "quality": "5.5/6", "finding": "Strategy-proof allocation across heterogeneous GPUs + contention-aware placer; up to 32% higher throughput on 24 GPUs.", "gap": "Small 24-GPU testbed only." },
+    { "id": "P08", "name": "RLTune", "year": 2025, "group": "G2 Fairness & Heterogeneity", "venue": "ACM SoCC", "authors": "S. Dongare et al.", "quality": "6/6", "finding": "RL priority from submission metadata + MILP allocation on Philly, Helios, Alibaba & Slurm; up to 70% shorter JCT.", "gap": "No elasticity or job preemption." },
+    { "id": "P09", "name": "Synergy", "year": 2022, "group": "G3 Sharing & Placement", "venue": "USENIX OSDI", "authors": "J. Mohan et al.", "quality": "6/6", "finding": "CPU/memory allocation by job sensitivity rather than GPU-proportional; avg JCT up to 1.5× (real) and 3.4× (sim) better.", "gap": "Requires per-job optimistic profiling." },
+    { "id": "P10", "name": "FGD", "year": 2023, "group": "G3 Sharing & Placement", "venue": "USENIX ATC", "authors": "Q. Weng et al.", "quality": "6/6", "finding": "21–42% of unallocated Alibaba GPUs are fragments; Fragmentation Gradient Descent yields up to 49% fewer unallocated GPUs (Kubernetes emulator, 6,200 GPUs).", "gap": "Designed for partial-GPU sharing rather than strict gang-only jobs." },
+    { "id": "P11", "name": "MuxFlow", "year": 2024, "group": "G3 Sharing & Placement", "venue": "Sci. China Inf. Sci.", "authors": "X. Liu et al.", "quality": "5.5/6", "finding": "Safe NVIDIA MPS co-location of inference and training on 1,000+ GPUs; GPU utilization 26% → 76%; sim <5% from testbed.", "gap": "Conservative memory cap for offline jobs." },
+    { "id": "P12", "name": "Helios", "year": 2021, "group": "G4 Traces", "venue": "SC '21", "authors": "Q. Hu et al.", "quality": "5.5/6", "finding": "4-cluster SenseTime trace (65–90% util); proposes QSSF with rolling history + GBDT prediction (up to 6.5× better avg JCT); left backfill as future work.", "gap": "Public cluster_log.csv omits job names used by P12's predictor." },
+    { "id": "P13", "name": "MLaaS in the Wild", "year": 2022, "group": "G4 Traces", "venue": "USENIX NSDI", "authors": "Q. Weng et al.", "quality": "5/6", "finding": "Alibaba PAI trace (6,742 GPUs): ~85% gang tasks, 65% recur ≥5 times; predicted SJF cuts completion time >63%.", "gap": "High heterogeneity and partial sharing not present in homogeneous gang sims." },
+    { "id": "P14", "name": "Blox", "year": 2024, "group": "G5 Simulators", "venue": "EuroSys", "authors": "S. Agarwal et al.", "quality": "6/6", "finding": "Modular toolkit running identical policy code in sim & AWS V100; simulated JCT within 6.1% of real runs.", "gap": "Sole G5 peer-reviewed simulator paper in survey." },
+    { "id": "F01", "name": "Gandiva", "year": 2018, "group": "Foundational", "venue": "USENIX OSDI", "authors": "W. Xiao et al.", "quality": "5.5/6", "finding": "Time-slicing & migration (+26% util); 2-GPU jobs split across servers slow down up to 47% (ResNet-50).", "gap": "Pre-2021 foundational work." },
+    { "id": "F02", "name": "Tiresias", "year": 2019, "group": "Foundational", "venue": "USENIX NSDI", "authors": "J. Gu et al.", "quality": "6/6", "finding": "Preemptive 2D-LAS scheduling without runtime knowledge; up to 5.5× better avg JCT vs YARN-CS on 60 GPUs.", "gap": "Requires job preemption & checkpoint/restart." },
+    { "id": "F03", "name": "Philly Analysis", "year": 2019, "group": "Foundational", "venue": "USENIX ATC", "authors": "M. Jeon et al.", "quality": "5/6", "finding": "Microsoft Philly trace: ~52% GPU util; fragmentation causes 59.4% (2–4 GPU) and 97.9% (>8 GPU) of delays.", "gap": "Trace analysis only (0.98 GB JSON not used in Project 23 sims)." },
+    { "id": "F04", "name": "Themis", "year": 2020, "group": "Foundational", "venue": "USENIX NSDI", "authors": "K. Mahajan et al.", "quality": "5.5/6", "finding": "Finish-time fairness & auction allocation (>2.25× better fairness vs baselines).", "gap": "Pre-2021 foundational fairness model." },
+    { "id": "F05", "name": "Gavel", "year": 2020, "group": "Foundational", "venue": "USENIX OSDI", "authors": "D. Narayanan et al.", "quality": "6/6", "finding": "Heterogeneity-aware time-fraction scheduling (1.4× makespan, 3.5× avg JCT); ResNet-50 ~10× faster V100 vs K80.", "gap": "Assumes round-based preemptive multiplexing." },
+    { "id": "S01", "name": "Ye et al. Survey", "year": 2024, "group": "Survey", "venue": "ACM CSUR", "authors": "Z. Ye et al.", "quality": "Survey", "finding": "Comprehensive DL datacenter scheduling survey (training & inference); used to validate taxonomy G1–G5.", "gap": "Read in arXiv version (2205.11913)." }
+  ]
+}
