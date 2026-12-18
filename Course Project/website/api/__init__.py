@@ -1,1 +1,0 @@
-"""FastAPI layer (REQUIREMENTS_WEB v2, DESIGN_WEB 12)."""
