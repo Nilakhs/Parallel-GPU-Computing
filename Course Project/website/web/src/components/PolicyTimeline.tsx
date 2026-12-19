@@ -231,16 +231,14 @@ export function PolicyStepPlayer({
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
-      setStep((s) => {
-        if (s + 1 >= totalSteps) {
-          setPlaying(false);
-          return s;
-        }
-        return s + 1;
-      });
+      setStep((s) => Math.min(totalSteps - 1, s + 1));
     }, FRAME_MS);
     return () => window.clearInterval(id);
   }, [playing, totalSteps]);
+
+  useEffect(() => {
+    if (playing && safeStep >= totalSteps - 1) setPlaying(false);
+  }, [playing, safeStep, totalSteps]);
 
   const currentFrame = frames[safeStep];
   const queue = useMemo(() => parseQueueTrace(currentFrame?.data?.[0]), [currentFrame]);
@@ -436,16 +434,14 @@ export function MultiPolicyComparePlayer({
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
-      setStep((s) => {
-        if (s + 1 >= totalSteps) {
-          setPlaying(false);
-          return s;
-        }
-        return s + 1;
-      });
+      setStep((s) => Math.min(totalSteps - 1, s + 1));
     }, FRAME_MS);
     return () => window.clearInterval(id);
   }, [playing, totalSteps]);
+
+  useEffect(() => {
+    if (playing && safeStep >= totalSteps - 1) setPlaying(false);
+  }, [playing, safeStep, totalSteps]);
 
   const currentT = Number(animation.times[safeStep] ?? 0);
   const lastFrame = frames[frames.length - 1];
@@ -520,7 +516,7 @@ export function MultiPolicyComparePlayer({
         const trace = currentFrame?.data?.[idx];
         const parsed = parseGanttTrace(trace, nGpus);
         return (
-          <div key={pol.id}>
+          <div key={`${pol.id}-${idx}`}>
             <div className="card-head">
               <h3 className="row">
                 <span className={`policy-dot policy-dot-${pol.id.replace("_", "-")}`} aria-hidden="true" />

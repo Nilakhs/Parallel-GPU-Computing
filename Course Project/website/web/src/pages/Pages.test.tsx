@@ -120,7 +120,7 @@ test("Results_renders_fair_lab_replay_helios_e5_validation_and_claims", async ()
   expect(screen.getByText(/script not saved; cannot be re-run/i)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("tab", { name: /Scale & Fragmentation/i }));
-  expect(screen.getByText(/343.39/)).toBeInTheDocument();
+  expect(screen.getByText(/2362\.4/)).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("tab", { name: /Validation/i }));
   expect(screen.getByText(/13.5%/)).toBeInTheDocument();

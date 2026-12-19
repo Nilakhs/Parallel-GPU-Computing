@@ -197,6 +197,7 @@ export default function ResultsPage() {
                           label={copy.resultsPage.replayTitle}
                           onClick={() => {
                             if (replayPols.length === 0) return;
+                            setReplayError(null);
                             setReplayBusy(true);
                             replayLab(seed, replayPols)
                               .then(setReplayAnim, (e: Error) => setReplayError(e.message))

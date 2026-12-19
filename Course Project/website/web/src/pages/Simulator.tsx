@@ -21,6 +21,8 @@ const SPEEDS = [1, 5, 25, 100];
 const ZERO = 0;
 const ONE = 1;
 const HUNDRED = 100;
+const FOUR = 4;
+const FIVE = 5;
 const METER_W = 320;
 const METER_H = 10;
 const METER_R = 5;
@@ -51,7 +53,13 @@ export default function Simulator() {
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(SPEEDS[0]);
-  const [form, setForm] = useState({ user: "", ngpu: 1, duration: 5 });
+  const [form, setForm] = useState({ user: "", ngpu: ONE, duration: FIVE });
+  const [drafts, setDrafts] = useState({
+    servers: String(ONE),
+    gpus_per_server: String(FOUR),
+    ngpu: String(ONE),
+    duration: String(FIVE),
+  });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bench, setBench] = useState<BenchmarkState | null>(null);
@@ -87,17 +95,18 @@ export default function Simulator() {
   useEffect(() => {
     if (!playing) return;
     const id = setInterval(() => {
-      setT((x) => {
-        const y = x + (speed * TICK_MS) / 1000;
-        if (y >= last) {
-          setPlaying(false);
-          return last;
-        }
-        return y;
-      });
+      setT((x) => Math.min(last, x + (speed * TICK_MS) / 1000));
     }, TICK_MS);
     return () => clearInterval(id);
   }, [playing, speed, last]);
+
+  useEffect(() => {
+    if (playing && t >= last) setPlaying(false);
+  }, [playing, t, last]);
+
+  useEffect(() => {
+    if (run && t > last) setT(last);
+  }, [run, t, last]);
 
   if (!setup) {
     return (
@@ -150,7 +159,7 @@ export default function Simulator() {
     const created: JobIn[] = [];
     for (const pj of presetJobs) {
       const id = makeUniqueId([...jobs, ...created]);
-      created.push({ id, user: pj.user, arrival: t, ngpu: Math.min(pj.ngpu, cfg.gpus_per_server), duration: pj.duration });
+      created.push({ id, user: pj.user, arrival: t, ngpu: Math.min(pj.ngpu, L.job_gpus), duration: pj.duration });
     }
     await rerun([...jobs, ...created], cfg);
   };
@@ -310,11 +319,16 @@ export default function Simulator() {
                   type="number"
                   min={1}
                   max={L.servers}
-                  value={cfg.servers}
+                  value={drafts.servers}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (Number.isFinite(v) && v >= ONE) changeCfg({ servers: Math.min(L.servers, Math.round(v)) });
+                    const raw = e.target.value;
+                    setDrafts((d) => ({ ...d, servers: raw }));
+                    const v = Number(raw);
+                    if (raw.trim() !== "" && Number.isFinite(v) && v >= ONE) {
+                      changeCfg({ servers: Math.min(L.servers, Math.round(v)) });
+                    }
                   }}
+                  onBlur={() => setDrafts((d) => ({ ...d, servers: String(cfg.servers) }))}
                 />
               </label>
               <label className="field field-narrow">
@@ -323,11 +337,16 @@ export default function Simulator() {
                   type="number"
                   min={1}
                   max={L.gpus_per_server}
-                  value={cfg.gpus_per_server}
+                  value={drafts.gpus_per_server}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (Number.isFinite(v) && v >= ONE) changeCfg({ gpus_per_server: Math.min(L.gpus_per_server, Math.round(v)) });
+                    const raw = e.target.value;
+                    setDrafts((d) => ({ ...d, gpus_per_server: raw }));
+                    const v = Number(raw);
+                    if (raw.trim() !== "" && Number.isFinite(v) && v >= ONE) {
+                      changeCfg({ gpus_per_server: Math.min(L.gpus_per_server, Math.round(v)) });
+                    }
                   }}
+                  onBlur={() => setDrafts((d) => ({ ...d, gpus_per_server: String(cfg.gpus_per_server) }))}
                 />
               </label>
             </div>
@@ -374,11 +393,16 @@ export default function Simulator() {
                   type="number"
                   min={1}
                   max={L.job_gpus}
-                  value={form.ngpu}
+                  value={drafts.ngpu}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (Number.isFinite(v) && v >= ONE) setForm({ ...form, ngpu: Math.min(L.job_gpus, Math.round(v)) });
+                    const raw = e.target.value;
+                    setDrafts((d) => ({ ...d, ngpu: raw }));
+                    const v = Number(raw);
+                    if (raw.trim() !== "" && Number.isFinite(v) && v >= ONE) {
+                      setForm((f) => ({ ...f, ngpu: Math.min(L.job_gpus, Math.round(v)) }));
+                    }
                   }}
+                  onBlur={() => setDrafts((d) => ({ ...d, ngpu: String(form.ngpu) }))}
                 />
               </label>
               <label className="field field-narrow">
@@ -388,11 +412,16 @@ export default function Simulator() {
                   min={1}
                   max={L.duration_s}
                   step="any"
-                  value={form.duration}
+                  value={drafts.duration}
                   onChange={(e) => {
-                    const v = Number(e.target.value);
-                    if (Number.isFinite(v) && v >= ONE) setForm({ ...form, duration: Math.min(L.duration_s, v) });
+                    const raw = e.target.value;
+                    setDrafts((d) => ({ ...d, duration: raw }));
+                    const v = Number(raw);
+                    if (raw.trim() !== "" && Number.isFinite(v) && v >= ONE) {
+                      setForm((f) => ({ ...f, duration: Math.min(L.duration_s, v) }));
+                    }
                   }}
+                  onBlur={() => setDrafts((d) => ({ ...d, duration: String(form.duration) }))}
                 />
               </label>
               <ProgressActionButton
@@ -615,7 +644,7 @@ export default function Simulator() {
                 </div>
               </section>
 
-              <div className="grid-two">
+              <div className="stack">
                 {lists.map((x) => (
                   <section key={x.t.key} className="card">
                     <h3>{x.title}</h3>

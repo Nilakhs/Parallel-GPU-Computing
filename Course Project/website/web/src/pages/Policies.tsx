@@ -180,6 +180,7 @@ export default function Policies() {
                       label={data.compare.name}
                       icon={<GitCompare aria-hidden="true" className="btn-icon" />}
                       onClick={() => {
+                        setCmpError(null);
                         setCmpBusy(true);
                         comparePolicies(cmpA, cmpB)
                           .then(setCmpAnim, (e: Error) => setCmpError(e.message))
@@ -201,8 +202,8 @@ export default function Policies() {
                           ]}
                         />
                         <div className="grid-two">
-                          {cmpAnim.tables.map((t) => (
-                            <DataTable key={t.title} table={t.table} caption={t.title} />
+                          {cmpAnim.tables.map((t, idx) => (
+                            <DataTable key={`${t.title}-${idx}`} table={t.table} caption={t.title} />
                           ))}
                         </div>
                       </div>

@@ -112,9 +112,9 @@ export default function Industry() {
               <BookOpen aria-hidden="true" className="btn-icon" />
               <span>{copy.industryPage.papersTitle}</span>
             </h2>
-            <label className="field">
-              <span className="row">
-                <Search aria-hidden="true" className="btn-icon" />
+            <label className="field industry-search-field">
+              <span className="industry-search-shell">
+                <Search aria-hidden="true" className="btn-icon industry-search-icon" />
                 <input
                   type="search"
                   value={query}

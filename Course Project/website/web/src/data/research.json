@@ -87,9 +87,9 @@
     "experimentType": "Production-trace replay",
     "scope": "VC vcEwI (72 GPUs), 6 seven-day windows (Apr–Sep 2020), load factors k = 1, 2, 4, 8, 144 runs total. Only dataset recording utilization, fragmentation (frag_gpu_h), and Jain fairness.",
     "summarySepK4": [
-      { "window": "2020-09-01 (k=4, 1528 jobs)", "policy": "FIFO (best_fit)", "avgJctH": 10.67, "avgWaitH": 6.45, "makespanH": 182.61, "util": 0.453, "fragGpuH": 343.39, "jain": 0.251 },
-      { "window": "2020-09-01 (k=4, 1528 jobs)", "policy": "SJF (best_fit)", "avgJctH": 5.36, "avgWaitH": 1.15, "makespanH": 172.07, "util": 0.480, "fragGpuH": 48.03, "jain": 0.422 },
-      { "window": "2020-09-01 (k=4, 1528 jobs)", "policy": "EASY backfill (best_fit)", "avgJctH": 6.95, "avgWaitH": 2.74, "makespanH": 172.07, "util": 0.480, "fragGpuH": 209.25, "jain": 0.289 }
+      { "window": "2020-09-01 (k=4, 2,350 jobs)", "policy": "FIFO (best_fit)", "avgJctH": 50.205, "avgWaitH": 49.219, "makespanH": 293.97, "util": 0.6, "fragGpuH": 2362.4, "jain": 0.036 },
+      { "window": "2020-09-01 (k=4, 2,350 jobs)", "policy": "SJF (best_fit)", "avgJctH": 7.717, "avgWaitH": 6.731, "makespanH": 311.72, "util": 0.566, "fragGpuH": 1107.5, "jain": 0.0197 },
+      { "window": "2020-09-01 (k=4, 2,350 jobs)", "policy": "EASY backfill (best_fit)", "avgJctH": 11.102, "avgWaitH": 10.116, "makespanH": 283.66, "util": 0.622, "fragGpuH": 740.8, "jain": 0.0213 }
     ],
     "rangesAll144": {
       "utilizationMin": 0.250,

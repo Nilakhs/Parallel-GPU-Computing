@@ -27,6 +27,7 @@ import type { Card as CardT, Figure, Label as LabelT, Table as TableT } from "./
 
 const PX = "px";
 const MS = "ms";
+const REVEAL_BUFFER_PX = 120;
 
 const ICONS: Record<string, LucideIcon> = {
   measured: Cpu, simulated: FlaskConical, helios: Database, upper_bound: ArrowUpToLine,
@@ -383,19 +384,26 @@ export function CosmicShell({ children, site }: { children: ReactNode; site?: st
           }
         }
       },
-      { threshold: 0.05 },
+      { threshold: 0.01 },
     );
     const watch = (el: Element) => {
-      if (el.classList.contains("is-inview") || el.classList.contains("reveal-watch")) return;
+      if (el.classList.contains("is-inview")) return;
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.96) {
+      if (rect.top < window.innerHeight + REVEAL_BUFFER_PX) {
         el.classList.add("reveal-watch", "is-inview");
+        io.unobserve(el);
         return;
       }
-      el.classList.add("reveal-watch");
-      io.observe(el);
+      if (!el.classList.contains("reveal-watch")) {
+        el.classList.add("reveal-watch");
+        io.observe(el);
+      }
+    };
+    const sweepVisible = () => {
+      shell.querySelectorAll(".reveal-watch:not(.is-inview)").forEach(watch);
     };
     targets.forEach(watch);
+    const rafCheck = window.requestAnimationFrame(sweepVisible);
     const mo =
       typeof MutationObserver === "function"
         ? new MutationObserver((mutations) => {
@@ -409,7 +417,10 @@ export function CosmicShell({ children, site }: { children: ReactNode; site?: st
           })
         : null;
     mo?.observe(shell, { childList: true, subtree: true });
+    window.addEventListener("scroll", sweepVisible, { passive: true });
     return () => {
+      window.cancelAnimationFrame(rafCheck);
+      window.removeEventListener("scroll", sweepVisible);
       mo?.disconnect();
       io.disconnect();
     };

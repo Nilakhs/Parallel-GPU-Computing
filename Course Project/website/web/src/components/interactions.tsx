@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { AlertTriangle, Check, ChevronDown, Search, X } from "lucide-react";
 import copy from "../data/copy.json";
@@ -482,27 +483,49 @@ export function OriginMenu({
       >
         {triggerIcon}
         {triggerLabel && <span>{triggerLabel}</span>}
-        <ChevronDown aria-hidden="true" className="btn-icon" />
+        {triggerLabel && <ChevronDown aria-hidden="true" className="btn-icon" />}
       </button>
-      {open && (
-        <div ref={panelRef} className="origin-menu-panel" role="menu">
-          {items.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              className="origin-menu-item"
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-            >
-              <strong>{item.label}</strong>
-              {item.description && <span className="search-hit-sub">{item.description}</span>}
-            </button>
-          ))}
-        </div>
-      )}
+      {open &&
+        (typeof document !== "undefined" ? (
+          createPortal(
+            <div ref={panelRef} className="origin-menu-panel" role="menu">
+              {items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="menuitem"
+                  className="origin-menu-item"
+                  onClick={() => {
+                    setOpen(false);
+                    item.onSelect();
+                  }}
+                >
+                  <strong>{item.label}</strong>
+                  {item.description && <span className="search-hit-sub">{item.description}</span>}
+                </button>
+              ))}
+            </div>,
+            document.body,
+          )
+        ) : (
+          <div ref={panelRef} className="origin-menu-panel" role="menu">
+            {items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                className="origin-menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                <strong>{item.label}</strong>
+                {item.description && <span className="search-hit-sub">{item.description}</span>}
+              </button>
+            ))}
+          </div>
+        ))}
     </div>
   );
 }
@@ -614,11 +637,13 @@ export function SearchExpand({
         )}
       </div>
       {open && trimmed.length > 0 && (
-        <div className="search-results-popover" role="listbox" aria-label={copy.interactions.searchAria}>
-          {hits.length === 0 ? (
+        hits.length === 0 ? (
+          <div className="search-results-popover" role="status">
             <p className="search-hit-sub">{copy.interactions.searchEmpty}</p>
-          ) : (
-            hits.map((hit) => (
+          </div>
+        ) : (
+          <div className="search-results-popover" role="listbox" aria-label={copy.interactions.searchAria}>
+            {hits.map((hit) => (
               <button
                 key={hit.id}
                 type="button"
@@ -636,9 +661,9 @@ export function SearchExpand({
                 <strong>{hit.title}</strong>
                 <span className="search-hit-sub">{hit.subtitle}</span>
               </button>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )
       )}
     </div>
   );
