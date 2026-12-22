@@ -1,0 +1,11 @@
+# Jupyter autosave copies (graphs/.ipynb_checkpoints holds a stale notebook from an earlier trial run)
+.ipynb_checkpoints/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Editor / OS files
+.vscode/
+.DS_Store
+Thumbs.db
